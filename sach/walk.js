@@ -215,16 +215,18 @@ window.Walk = (() => {
     const box = $("#viewer"), img = $("#viewerPhoto");
     let index = 0, calm = false, closed = () => {};
     function show(i, from) {
-      const list = D.walk, item = list[(index = (i + list.length) % list.length)];
-      img.src = `media/photos/${item.photo}.webp`;
+      const list = D.walk, item = list[(index = (i + list.length) % list.length)], big = new Image();
+      big.src = `media/photos/${item.photo}.webp`;
+      // Tấm đang treo có sẵn trong bộ nhớ nên hiện ngay. Ảnh lớn phải tải qua mạng, xong thì thay vào đúng chỗ đó.
+      img.src = window.STORY_TEXTURES?.walls[item.photo]?.uri ?? big.src;
       img.alt = $("#viewerText").textContent = item.caption;
-      if (!from || calm) return;
       // Ảnh bay từ đúng chỗ đang treo ra giữa màn hình.
       const fly = () => {
+        if (!from || calm) return;
         const to = img.getBoundingClientRect(), [l, t, r, b] = from;
         img.animate([{ transform: `translate(${(l + r) / 2 - to.x - to.width / 2}px, ${(t + b) / 2 - to.y - to.height / 2}px) scale(${(b - t) / to.height})` }, { transform: "none" }], { duration: 560, easing: "cubic-bezier(.2,.8,.2,1)" });
       };
-      img.decode().then(fly, () => {});
+      img.decode().then(fly, () => {}).then(() => big.decode()).then(() => item === list[index] && (img.src = big.src), () => {});
     }
     box.addEventListener("click", (e) => {
       const act = e.target.dataset?.act;
